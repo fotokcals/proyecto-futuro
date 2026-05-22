@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colorea por Multiplicaciones</title>
+<style>
+:root {
+  --bg:      #12131a;
+  --surface: #1c1e2b;
+  --card:    #22253a;
+  --accent:  #e94560;
+  --accent2: #4f8ef7;
+  --text:    #e8eaf0;
+  --muted:   #7a7f9a;
+  --border:  #2d3050;
+  --ok:      #3ddc84;
+  --radius:  10px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+header {
+  background: var(--surface);
+  border-bottom: 2px solid var(--accent);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header h1 { font-size: 1.3rem; font-weight: 700; }
+header small { color: var(--muted); font-size: 0.8rem; margin-left: auto; }
+
+/* ── Layout ── */
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  padding: 20px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+.sidebar { display: flex; flex-direction: column; gap: 14px; }
+
+/* ── Cards ── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+/* ── Upload ── */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  background: var(--surface);
+  position: relative;
+}
+.upload-zone:hover,
+.upload-zone.drag { border-color: var(--accent); background: #1e1f30; }
+.upload-icon { font-size: 2.2rem; margin-bottom: 8px; }
+.upload-hint { color: var(--muted); font-size: 0.78rem; margin-top: 5px; }
+#preview {
+  max-width: 100%; max-height: 180px;
+  border-radius: 6px; margin-top: 12px;
+  display: none;
+}
+#imgName { color: var(--muted); font-size: 0.75rem; margin-top: 4px; }
+
+/* ── Form controls ── */
+label.lbl { display: block; color: var(--muted); font-size: 0.78rem; margin-bottom: 3px; }
+input[type=text], input[type=number], select {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+input[type=text]:focus, input[type=number]:focus, select:focus {
+  outline: none;
+  border-color: var(--accent2);
+}
+input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 2px; }
+
+.field-mb { margin-bottom: 10px; }
+
+/* ── Radio group ── */
+.radio-group { display: flex; flex-direction: column; gap: 7px; }
+.radio-group label {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--text); font-size: 0.88rem; cursor: pointer;
+}
+.radio-group input[type=radio] { accent-color: var(--accent); width: 15px; height: 15px; }
+
+/* ── Toggle switch ── */
+.toggle-row {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 10px;
+}
+.toggle-row .lbl-inline { font-size: 0.88rem; color: var(--text); }
+.toggle { position: relative; display: inline-block; width: 42px; height: 23px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle .sl {
+  position: absolute; cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--border); border-radius: 23px; transition: .25s;
+}
+.toggle .sl::before {
+  position: absolute; content: '';
+  height: 17px; width: 17px; left: 3px; bottom: 3px;
+  background: white; border-radius: 50%; transition: .25s;
+}
+.toggle input:checked ~ .sl { background: var(--accent); }
+.toggle input:checked ~ .sl::before { transform: translateX(19px); }
+
+/* ── Buttons ── */
+.btn-primary {
+  width: 100%; padding: 13px;
+  background: var(--accent); color: white;
+  border: none; border-radius: var(--radius);
+  font-size: 1rem; font-weight: 700;
+  cursor: pointer; transition: opacity .2s;
+  margin-top: 4px;
+}
+.btn-primary:hover:not(:disabled) { opacity: .85; }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn-sm {
+  padding: 7px 14px;
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer; font-size: 0.82rem; transition: background .2s;
+}
+.btn-sm:hover { background: var(--border); }
+.btn-sm.full { width: 100%; }
+
+/* ── Status ── */
+.status {
+  padding: 9px 12px; border-radius: 6px;
+  font-size: 0.83rem; display: none; margin-top: 8px;
+}
+.status.err  { background:#2d1515; border:1px solid var(--accent); color:#ff9a9a; display:block; }
+.status.ok   { background:#152d1a; border:1px solid var(--ok);     color:#90ffb8; display:block; }
+.status.info { background:var(--surface); border:1px solid var(--border); color:var(--text); display:block; }
+
+/* ── Prompt box ── */
+.prompt-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px;
+  font-size: 0.78rem; color: var(--muted);
+  max-height: 90px; overflow-y: auto;
+  white-space: pre-wrap; word-break: break-word;
+  line-height: 1.5; margin-bottom: 8px;
+}
+
+/* ── Colors grid ── */
+.colors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 12px;
+}
+.color-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 13px;
+  transition: border-color .2s, opacity .2s;
+}
+.color-card.on  { border-color: var(--accent); }
+.color-card.off { opacity: .45; }
+
+.cc-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 11px;
+}
+.cc-swatch {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.15); flex-shrink: 0;
+}
+.cc-header h4 { font-size: 0.88rem; font-weight: 600; flex: 1; }
+
+.range-row { display: flex; gap: 5px; }
+.range-row input { flex: 1; min-width: 0; padding: 5px 6px; font-size: 0.8rem; }
+
+.hsv-toggle {
+  font-size: 0.73rem; color: var(--muted);
+  background: none; border: none; cursor: pointer;
+  padding: 2px 0; display: flex; align-items: center; gap: 4px;
+  margin-top: 6px;
+}
+.hsv-toggle:hover { color: var(--text); }
+.hsv-panel { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.hsv-panel.open { display: block; }
+.hsv-row-label { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <span>🎨</span>
+  <h1>Colorea por Multiplicaciones</h1>
+  <small>Sube una imagen coloreada → genera hoja BN con operaciones</small>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <div class="sidebar">
+
+    <!-- Upload -->
+    <div class="card">
+      <div class="card-title">Imagen</div>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('imgInput').click()">
+        <div class="upload-icon">📷</div>
+        <div>Haz clic o arrastra tu imagen</div>
+        <div class="upload-hint">PNG · JPG · Máx 25 MB</div>
+        <img id="preview" src="" alt="preview">
+        <div id="imgName"></div>
+      </div>
+      <input type="file" id="imgInput" accept="image/*" style="display:none">
+
+      <div class="toggle-row" style="margin-top:12px;margin-bottom:0">
+        <span class="lbl-inline">Doble panel (izq. coloreado / der. en blanco)</span>
+        <label class="toggle">
+          <input type="checkbox" id="doublePanel">
+          <span class="sl"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Difficulty -->
+    <div class="card">
+      <div class="card-title">Dificultad</div>
+      <div class="radio-group">
+        <label><input type="radio" name="diff" value="mult5">  Multiplicaciones hasta 5</label>
+        <label><input type="radio" name="diff" value="mult10" checked> Multiplicaciones hasta 10</label>
+        <label><input type="radio" name="diff" value="mult12"> Multiplicaciones hasta 12</label>
+        <label><input type="radio" name="diff" value="div10">  Divisiones hasta 10</label>
+        <label><input type="radio" name="diff" value="mixto">  Mixto (× y ÷)</label>
+      </div>
+    </div>
+
+    <!-- Sheet options -->
+    <div class="card">
+      <div class="card-title">Opciones de hoja</div>
+
+      <div class="toggle-row">
+        <span class="lbl-inline">Leyenda de colores</span>
+        <label class="toggle"><input type="checkbox" id="showLegend" checked><span class="sl"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span class="lbl-inline">Nombre / Grupo / Fecha</span>
+        <label class="toggle"><input type="checkbox" id="showName" checked><span class="sl"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span class="lbl-inline">Título</span>
+        <label class="toggle"><input type="checkbox" id="showTitle" checked><span class="sl"></span></label>
+      </div>
+
+      <div id="titleRow" class="field-mb">
+        <label class="lbl">Texto del título</label>
+        <input type="text" id="titleText" value="Colorea por multiplicaciones">
+      </div>
+
+      <div>
+        <label class="lbl">Área mínima de región: <strong id="areaVal">300</strong> px²</label>
+        <input type="range" id="minArea" min="50" max="2000" step="50" value="300"
+               oninput="document.getElementById('areaVal').textContent=this.value">
+      </div>
+    </div>
+
+    <!-- Gemini prompt -->
+    <div class="card">
+      <div class="card-title">Prompt para IA (Gemini / ChatGPT)</div>
+      <div class="prompt-box" id="geminiPrompt"></div>
+      <button class="btn-sm full" onclick="copyPrompt()">📋 Copiar prompt</button>
+    </div>
+
+    <!-- Generate -->
+    <button class="btn-primary" id="genBtn" onclick="doGenerate()">⚡ Generar PDF</button>
+    <div class="status" id="status"></div>
+
+  </div><!-- /sidebar -->
+
+  <!-- ── Colors panel ── -->
+  <div>
+    <div class="card">
+      <div class="card-title">Configuración de colores</div>
+      <div class="colors-grid" id="colorsGrid"></div>
+    </div>
+  </div>
+
+</div><!-- /layout -->
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────────
+const DEFAULTS   = {{ colors|safe }};
+const COLOR_ORDER = {{ color_order|safe }};
+
+// Working copy — holds current values from inputs
+const state = {};
+COLOR_ORDER.forEach(k => {
+  state[k] = {
+    active: !['gris','amarillo'].includes(k),
+    ...JSON.parse(JSON.stringify(DEFAULTS[k]))
+  };
+});
+
+// ── Build color cards ─────────────────────────────────────────────────────────
+function buildCards() {
+  const grid = document.getElementById('colorsGrid');
+  grid.innerHTML = '';
+  COLOR_ORDER.forEach(k => {
+    const s   = state[k];
+    const hex = rgbToHex(s.rgb);
+    const div = document.createElement('div');
+    div.className = `color-card ${s.active ? 'on' : 'off'}`;
+    div.id = `cc_${k}`;
+    div.innerHTML = `
+      <div class="cc-header">
+        <div class="cc-swatch" style="background:${hex}"></div>
+        <h4>${s.label}</h4>
+        <label class="toggle" style="flex-shrink:0">
+          <input type="checkbox" id="chk_${k}" ${s.active ? 'checked' : ''}
+                 onchange="toggleColor('${k}',this.checked)">
+          <span class="sl"></span>
+        </label>
+      </div>
+
+      <div class="field-mb">
+        <label class="lbl">Rango de resultado (mín – máx)</label>
+        <div class="range-row">
+          <input type="number" id="rmin_${k}" value="${s.rmin}" min="0" max="200"
+                 onchange="syncState('${k}')" placeholder="Mín">
+          <input type="number" id="rmax_${k}" value="${s.rmax}" min="0" max="200"
+                 onchange="syncState('${k}')" placeholder="Máx">
+        </div>
+      </div>
+
+      <button class="hsv-toggle" onclick="toggleHSV('${k}')">
+        <span id="hsvArrow_${k}">▸</span> Ajuste HSV avanzado
+      </button>
+      <div class="hsv-panel" id="hsv_${k}">
+        <div class="hsv-row-label">HSV mínimo (H 0-180 · S 0-255 · V 0-255)</div>
+        <div class="range-row" style="margin-bottom:6px">
+          <input type="number" id="hl_${k}" value="${s.hsv_l[0]}" min="0" max="180" onchange="syncState('${k}')">
+          <input type="number" id="sl_${k}" value="${s.hsv_l[1]}" min="0" max="255" onchange="syncState('${k}')">
+          <input type="number" id="vl_${k}" value="${s.hsv_l[2]}" min="0" max="255" onchange="syncState('${k}')">
+        </div>
+        <div class="hsv-row-label">HSV máximo</div>
+        <div class="range-row">
+          <input type="number" id="hu_${k}" value="${s.hsv_u[0]}" min="0" max="180" onchange="syncState('${k}')">
+          <input type="number" id="su_${k}" value="${s.hsv_u[1]}" min="0" max="255" onchange="syncState('${k}')">
+          <input type="number" id="vu_${k}" value="${s.hsv_u[2]}" min="0" max="255" onchange="syncState('${k}')">
+        </div>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+  updatePrompt();
+}
+
+function toggleHSV(k) {
+  const p = document.getElementById(`hsv_${k}`);
+  const a = document.getElementById(`hsvArrow_${k}`);
+  const open = p.classList.toggle('open');
+  a.textContent = open ? '▾' : '▸';
+}
+
+function toggleColor(k, val) {
+  state[k].active = val;
+  const card = document.getElementById(`cc_${k}`);
+  card.className = `color-card ${val ? 'on' : 'off'}`;
+  updatePrompt();
+}
+
+function syncState(k) {
+  const g = id => parseInt(document.getElementById(`${id}_${k}`).value) || 0;
+  state[k].rmin  = g('rmin');
+  state[k].rmax  = g('rmax');
+  state[k].hsv_l = [g('hl'), g('sl'), g('vl')];
+  state[k].hsv_u = [g('hu'), g('su'), g('vu')];
+}
+
+function rgbToHex(rgb) {
+  return '#' + rgb.map(v => v.toString(16).padStart(2,'0')).join('');
+}
+
+function activeColors() {
+  return COLOR_ORDER.filter(k => state[k].active);
+}
+
+// ── Gemini prompt ─────────────────────────────────────────────────────────────
+function updatePrompt() {
+  const names = activeColors().map(k => state[k].label);
+  const txt = names.length === 0
+    ? '(Activa al menos un color)'
+    : `Crea una imagen estilo libro para colorear de un animal o paisaje, con regiones claramente delimitadas por contornos negros gruesos. Pinta cada region con colores solidos: ${names.join(', ')}. Fondo blanco, sin gradientes, al menos 15 regiones diferenciadas. Formato horizontal carta (2800x2160 px).`;
+  document.getElementById('geminiPrompt').textContent = txt;
+}
+
+function copyPrompt() {
+  const txt = document.getElementById('geminiPrompt').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    showStatus('Prompt copiado ✓', 'ok');
+    setTimeout(hideStatus, 2000);
+  }).catch(() => {
+    // fallback for non-HTTPS
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showStatus('Prompt copiado ✓', 'ok');
+    setTimeout(hideStatus, 2000);
+  });
+}
+
+// ── File upload ───────────────────────────────────────────────────────────────
+const imgInput  = document.getElementById('imgInput');
+const uploadZone = document.getElementById('uploadZone');
+
+imgInput.addEventListener('change', e => {
+  if (e.target.files[0]) showPreview(e.target.files[0]);
+});
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) {
+    // Transfer to file input
+    const dt = new DataTransfer();
+    dt.items.add(f);
+    imgInput.files = dt.files;
+    showPreview(f);
+  }
+});
+
+function showPreview(f) {
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = document.getElementById('preview');
+    img.src = ev.target.result;
+    img.style.display = 'block';
+    document.getElementById('imgName').textContent = `${f.name} (${(f.size/1024).toFixed(0)} KB)`;
+  };
+  r.readAsDataURL(f);
+}
+
+// ── Title toggle ──────────────────────────────────────────────────────────────
+document.getElementById('showTitle').addEventListener('change', e => {
+  document.getElementById('titleRow').style.display = e.target.checked ? 'block' : 'none';
+});
+
+// ── Generate ──────────────────────────────────────────────────────────────────
+async function doGenerate() {
+  const file = imgInput.files[0];
+  if (!file)             { showStatus('Primero sube una imagen.', 'err'); return; }
+  const active = activeColors();
+  if (active.length === 0) { showStatus('Activa al menos un color.', 'err'); return; }
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Procesando...';
+  showStatus('Analizando imagen y generando PDF...', 'info');
+
+  try {
+    const fd = new FormData();
+    fd.append('image', file);
+
+    active.forEach(k => fd.append('colors', k));
+    fd.append('difficulty',    document.querySelector('input[name=diff]:checked').value);
+    fd.append('double_panel',  document.getElementById('doublePanel').checked ? '1' : '0');
+    fd.append('min_area',      document.getElementById('minArea').value);
+    fd.append('show_legend',   document.getElementById('showLegend').checked ? '1' : '0');
+    fd.append('show_name',     document.getElementById('showName').checked   ? '1' : '0');
+    fd.append('show_title',    document.getElementById('showTitle').checked  ? '1' : '0');
+    fd.append('title',         document.getElementById('titleText').value);
+
+    // Send current color config
+    const cfg = {};
+    COLOR_ORDER.forEach(k => {
+      cfg[k] = {
+        hsv_l: state[k].hsv_l,
+        hsv_u: state[k].hsv_u,
+        rmin:  state[k].rmin,
+        rmax:  state[k].rmax,
+      };
+    });
+    fd.append('colors_cfg', JSON.stringify(cfg));
+
+    const res = await fetch('/generate', { method: 'POST', body: fd });
+
+    if (res.ok) {
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'colorea_multiplicaciones.pdf';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showStatus('¡PDF generado y descargado correctamente! ✓', 'ok');
+    } else {
+      let msg = res.statusText;
+      try { const j = await res.json(); msg = j.error || msg; } catch (_) {}
+      showStatus('Error: ' + msg, 'err');
+    }
+  } catch (e) {
+    showStatus('Error de conexión: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Generar PDF';
+  }
+}
+
+function showStatus(msg, type) {
+  const s = document.getElementById('status');
+  s.textContent = msg;
+  s.className = `status ${type}`;
+}
+function hideStatus() {
+  document.getElementById('status').className = 'status';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+buildCards();
+</script>
+</body>
+</html>
